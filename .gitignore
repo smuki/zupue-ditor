@@ -1,0 +1,22 @@
+# 构建输出
+bin/
+obj/
+dist/
+dist-native/
+artifacts/
+*.zip
+
+# Visual Studio / 编辑器
+.vs/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+
+# 本机运行数据
+zupu.json
+zupu.json.bak
+ZupuEditor.settings.json
+
+# WorkBuddy 项目数据
+.workbuddy/

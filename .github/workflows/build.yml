@@ -1,0 +1,121 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      build_aot:
+        description: '同时构建 Native AOT 免运行时单文件'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
+  PROJECT: zupu-editor/ZupuEditor.csproj
+
+jobs:
+  managed:
+    name: 托管构建 (win-x86)
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: 还原依赖
+        run: dotnet restore "$env:PROJECT"
+
+      - name: 构建 Release (x86)
+        run: dotnet build "$env:PROJECT" -c Release --no-restore
+
+      - name: 命令行冒烟测试
+        shell: pwsh
+        run: |
+          $exe = 'zupu-editor/bin/Release/net11.0-windows/ZupuEditor.exe'
+          if (-not (Test-Path $exe)) { throw "未找到 $exe" }
+          & $exe --json __smoke_test__.json --help
+          if ($LASTEXITCODE -ne 0) { throw "命令行模式自检失败，退出码 $LASTEXITCODE" }
+
+      - name: 打包
+        shell: pwsh
+        run: |
+          $src = 'zupu-editor/bin/Release/net11.0-windows'
+          $pack = 'artifacts/ZupuEditor-win-x86'
+          New-Item -ItemType Directory -Force -Path $pack | Out-Null
+          Copy-Item -Path "$src/*" -Destination $pack -Recurse -Force
+          Compress-Archive -Path "$pack/*" -DestinationPath 'artifacts/ZupuEditor-win-x86.zip' -CompressionLevel Optimal
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZupuEditor-win-x86
+          path: artifacts/ZupuEditor-win-x86.zip
+          if-no-files-found: error
+
+  native:
+    name: Native AOT (win-${{ matrix.arch }})
+    if: github.event_name != 'workflow_dispatch' || inputs.build_aot
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [ x86, x64 ]
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: 构建免运行时单文件
+        shell: pwsh
+        run: ./zupu-editor/build-native.ps1 -Architecture ${{ matrix.arch }}
+
+      - name: 打包
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path 'artifacts' | Out-Null
+          $exe = "zupu-editor/dist-native/win-${{ matrix.arch }}/ZupuEditor.exe"
+          Compress-Archive -LiteralPath $exe -DestinationPath "artifacts/ZupuEditor-native-win-${{ matrix.arch }}.zip" -CompressionLevel Optimal
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZupuEditor-native-${{ matrix.arch }}
+          path: artifacts/ZupuEditor-native-win-${{ matrix.arch }}.zip
+          if-no-files-found: error
+
+  release:
+    name: 创建 Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ managed, native ]
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - name: 下载全部构建产物
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: 发布到 GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
+          generate_release_notes: true
