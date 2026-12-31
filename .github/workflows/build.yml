@@ -52,10 +52,15 @@ jobs:
           $example = Get-ChildItem -Path 'examples' -Filter '*.json' -File | Select-Object -First 1 -ExpandProperty FullName
           if (-not $example) { throw '未找到示例 JSON 文件' }
           Copy-Item -LiteralPath $example -Destination 'artifacts/smoke.json' -Force
-          & $exe --json 'artifacts/smoke.json' --out 'artifacts/smoke.pdf' --validate
-          if ($LASTEXITCODE -ne 0) { throw "命令行导出自检失败，退出码 $LASTEXITCODE" }
-          if (-not (Test-Path 'artifacts/smoke.pdf')) { throw '自检未生成 PDF' }
-          Remove-Item -LiteralPath 'artifacts/smoke.json', 'artifacts/smoke.pdf' -Force
+          $p = Start-Process -FilePath $exe -ArgumentList @('--json', 'artifacts/smoke.json', '--out', 'artifacts/smoke.pdf', '--validate') `
+                             -Wait -PassThru -NoNewWindow `
+                             -RedirectStandardOutput 'artifacts/smoke.out.txt' `
+                             -RedirectStandardError 'artifacts/smoke.err.txt'
+          $log = (Get-Content 'artifacts/smoke.out.txt', 'artifacts/smoke.err.txt' -Raw -ErrorAction SilentlyContinue) -join "`n"
+          Write-Host $log
+          if ($p.ExitCode -ne 0) { throw "命令行导出自检失败，退出码 $($p.ExitCode)：$log" }
+          if (-not (Test-Path 'artifacts/smoke.pdf')) { throw "自检未生成 PDF：$log" }
+          Remove-Item -LiteralPath 'artifacts/smoke.json', 'artifacts/smoke.pdf', 'artifacts/smoke.out.txt', 'artifacts/smoke.err.txt' -Force
           Add-Content -Path $env:GITHUB_ENV -Value "MANAGED_OUT=$exe"
 
       - name: 打包
@@ -104,10 +109,15 @@ jobs:
           $example = Get-ChildItem -Path 'examples' -Filter '*.json' -File | Select-Object -First 1 -ExpandProperty FullName
           if (-not $example) { throw '未找到示例 JSON 文件' }
           Copy-Item -LiteralPath $example -Destination 'artifacts/smoke.json' -Force
-          & $exe --json 'artifacts/smoke.json' --out 'artifacts/smoke.pdf' --validate
-          if ($LASTEXITCODE -ne 0) { throw "单文件 exe 导出自检失败，退出码 $LASTEXITCODE" }
-          if (-not (Test-Path 'artifacts/smoke.pdf')) { throw '自检未生成 PDF' }
-          Remove-Item -LiteralPath 'artifacts/smoke.json', 'artifacts/smoke.pdf' -Force
+          $p = Start-Process -FilePath $exe -ArgumentList @('--json', 'artifacts/smoke.json', '--out', 'artifacts/smoke.pdf', '--validate') `
+                             -Wait -PassThru -NoNewWindow `
+                             -RedirectStandardOutput 'artifacts/smoke.out.txt' `
+                             -RedirectStandardError 'artifacts/smoke.err.txt'
+          $log = (Get-Content 'artifacts/smoke.out.txt', 'artifacts/smoke.err.txt' -Raw -ErrorAction SilentlyContinue) -join "`n"
+          Write-Host $log
+          if ($p.ExitCode -ne 0) { throw "单文件 exe 导出自检失败，退出码 $($p.ExitCode)：$log" }
+          if (-not (Test-Path 'artifacts/smoke.pdf')) { throw "自检未生成 PDF：$log" }
+          Remove-Item -LiteralPath 'artifacts/smoke.json', 'artifacts/smoke.pdf', 'artifacts/smoke.out.txt', 'artifacts/smoke.err.txt' -Force
 
       - name: 打包并输出独立 exe
         shell: pwsh
