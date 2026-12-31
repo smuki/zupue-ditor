@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- 数据为 JSON（无 Access/Jet 依赖）；仍按 x86 构建，以配合发布包的 32 位 .NET 运行时。 -->
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>x86</Platforms>
+    <AssemblyName>ZupuEditor</AssemblyName>
+    <RootNamespace>ZupuEditor</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <!-- 本机 win-x86 apphost 包存在（C:\Program Files\dotnet\packs\Microsoft.NETCore.App.Host.win-x86\8.0.22）；
+         若在缺少该包的机器上构建失败，可改成 false 并用 32 位 dotnet 运行 ZupuEditor.dll。 -->
+    <UseAppHost>true</UseAppHost>
+    <ApplicationIcon>assets\zupu.ico</ApplicationIcon>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- 排障：本沙箱无法访问 Roslyn 编译服务器管道，手动 csc / build.cmd 构建时使用 -->
+    <UseSharedCompilation>false</UseSharedCompilation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 数据层是编辑器自带的本地源码 ZupuEditor/Data/*.cs（SDK 默认包含），随程序一起编译。 -->
+    <EmbeddedResource Include="assets\zupu.ico" LogicalName="ZupuEditor.assets.zupu.ico" />
+    <!-- 内置 PDF 渲染用的宋体/楷体字体子集（原 ZupuPdf/fonts），编进程序程序集 -->
+    <EmbeddedResource Include="Pdf\fonts\simsun-used.ttf" LogicalName="ZupuEditor.Pdf.fonts.simsun-used.ttf" />
+    <EmbeddedResource Include="Pdf\fonts\simkai-used.ttf" LogicalName="ZupuEditor.Pdf.fonts.simkai-used.ttf" />
+    <EmbeddedResource Include="Pdf\fonts\simsun-gb.ttf" LogicalName="ZupuEditor.Pdf.fonts.simsun-gb.ttf" />
+    <EmbeddedResource Include="Pdf\fonts\simkai-gb.ttf" LogicalName="ZupuEditor.Pdf.fonts.simkai-gb.ttf" />
+    <!-- 扩展 B 区兜底字体（gzip 压缩；系统没有 SimSun-ExtB 时使用） -->
+    <EmbeddedResource Include="Pdf\fonts\simsunb.ttf.gz" LogicalName="ZupuEditor.Pdf.fonts.simsunb.ttf.gz" />
+    <TrimmerRootDescriptor Include="ILLink.Descriptors.xml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PDF 导出：纯托管 PDFsharp（MIT），无原生库 -->
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+  </ItemGroup>
+
+</Project>

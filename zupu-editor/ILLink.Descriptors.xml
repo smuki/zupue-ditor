@@ -1,0 +1,9 @@
+<linker>
+  <!-- Native AOT：ZupuRepository 通过反射按字段名读写模型属性，保留这些模型的全部成员。 -->
+  <assembly fullname="ZupuEditor">
+    <type fullname="ZupuEditor.Data.Person" preserve="all" />
+    <type fullname="ZupuEditor.Data.ZupuInfo" preserve="all" />
+    <type fullname="ZupuEditor.Data.User" preserve="all" />
+    <type fullname="ZupuEditor.Data.OperationLog" preserve="all" />
+  </assembly>
+</linker>

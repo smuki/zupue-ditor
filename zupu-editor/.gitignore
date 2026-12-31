@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+ZupuEditor.settings.json
+dist-native/
+/.workbuddy/
