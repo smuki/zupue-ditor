@@ -36,10 +36,12 @@
 
 ### 第一步：下载与启动
 
-1. 到 [Releases](https://github.com/smuki/zupue-ditor/releases) 下载压缩包：
-   - `ZupuEditor-native-win-x86.zip`：**推荐**，单文件版，电脑上不用装任何运行环境；
-   - `ZupuEditor-win-x86.zip`：普通版，需要电脑已安装 32 位 .NET 11 桌面运行时。
-2. 解压后双击 `ZupuEditor.exe`，无需安装、无需登录，直接进主界面。
+1. 下载可执行程序（二选一）：
+   - **从 [Actions 自动构建](https://github.com/smuki/zupue-ditor/actions) 直接下载**（每次推送代码自动生成，进入最新一次成功运行，在页面底部 Artifacts 中下载）：
+     - `ZupuEditor-native-x86` / `ZupuEditor-native-x64`：内含**免运行时的单文件 `ZupuEditor-native-win-x86.exe` / `ZupuEditor-native-win-x64.exe`**，下载后直接双击即可，**推荐**；
+     - `ZupuEditor-win-x86`：普通版压缩包，需要电脑已安装 32 位 .NET 11 桌面运行时。
+   - **从 [Releases](https://github.com/smuki/zupue-ditor/releases) 下载**：发布标签后，上述 `.exe` 与 `.zip` 都会附带在 Release 中，长期保留。
+2. 单文件版直接双击 `.exe`；压缩包版先解压再双击 `ZupuEditor.exe`。无需安装、无需登录，直接进主界面。
 3. 第一次启动会自动新建一份空白族谱 `zupu.json`，不用自己建文件。
 
 ### 第二步：认识界面
@@ -233,9 +235,9 @@ ZupuEditor.exe --json zupu.json --out archive\zupu.pdf --style classic --snapsho
 
 `.github/workflows/build.yml` 在推送到 `main`、提交 PR 或手动触发时自动执行：
 
-- **托管构建**：`windows-latest` 上使用 .NET 11 SDK 构建托管版，运行命令行冒烟测试，产出 `ZupuEditor-win-x86.zip`。
-- **Native AOT 构建**：矩阵构建 `win-x86` 与 `win-x64` 免运行时单文件，产出 `ZupuEditor-native-win-x86.zip` / `ZupuEditor-native-win-x64.zip`。
-- **标签发布**：推送 `v*` 标签（如 `v1.0.0`）时，自动把全部压缩包创建为 GitHub Release 并生成更新说明。
+- **托管构建**：`windows-latest` 上使用 .NET 11 SDK 构建托管版，并用示例族谱实际导出 PDF 做冒烟测试，产出 `ZupuEditor-win-x86.zip`。
+- **Native AOT 构建**：矩阵构建 `win-x86` 与 `win-x64` 免运行时单文件，并验证 exe 可直接导出 PDF；同时产出**独立 `.exe`** 与 `.zip`：`ZupuEditor-native-win-x86.exe`、`ZupuEditor-native-win-x64.exe`（不需要安装 .NET 运行时）。
+- **标签发布**：推送 `v*` 标签（如 `v1.0.0`）时，自动把全部 `.exe` 与 `.zip` 创建为 GitHub Release 并生成更新说明。
 
 打标签发布：
 
