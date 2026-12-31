@@ -40,7 +40,7 @@
    - **从 [Actions 自动构建](https://github.com/smuki/zupue-ditor/actions) 直接下载**（每次推送代码自动生成，进入最新一次成功运行，在页面底部 Artifacts 中下载）：
      - `ZupuEditor-native-x86` / `ZupuEditor-native-x64`：内含**免运行时的单文件 `ZupuEditor-native-win-x86.exe` / `ZupuEditor-native-win-x64.exe`**，下载后直接双击即可，**推荐**；
      - `ZupuEditor-win-x86`：普通版压缩包，需要电脑已安装 32 位 .NET 11 桌面运行时。
-   - **从 [Releases](https://github.com/smuki/zupue-ditor/releases) 下载**：发布标签后，上述 `.exe` 与 `.zip` 都会附带在 Release 中，长期保留。
+   - **从 [Releases](https://github.com/smuki/zupue-ditor/releases) 下载**：每次推送代码后会自动更新「自动构建（最新版）」（`auto-build` 预发布），上述 `.exe` 与 `.zip` 直接挂在 Release 页面，无需进 Actions 找 Artifacts；正式版本标签 `v*` 的 Release 会长期保留。
 2. 单文件版直接双击 `.exe`；压缩包版先解压再双击 `ZupuEditor.exe`。无需安装、无需登录，直接进主界面。
 3. 第一次启动会自动新建一份空白族谱 `zupu.json`，不用自己建文件。
 
@@ -237,7 +237,8 @@ ZupuEditor.exe --json zupu.json --out archive\zupu.pdf --style classic --snapsho
 
 - **托管构建**：`windows-latest` 上使用 .NET 11 SDK 构建托管版并检查运行文件齐全，产出 `ZupuEditor-win-x86.zip`（需 32 位 .NET 11 桌面运行时）。
 - **Native AOT 构建**：矩阵构建 `win-x86` 与 `win-x64` 免运行时单文件，并验证 exe 可直接导出 PDF；同时产出**独立 `.exe`** 与 `.zip`：`ZupuEditor-native-win-x86.exe`、`ZupuEditor-native-win-x64.exe`（不需要安装 .NET 运行时）。
-- **标签发布**：推送 `v*` 标签（如 `v1.0.0`）时，自动把全部 `.exe` 与 `.zip` 创建为 GitHub Release 并生成更新说明。
+- **每次构建自动发布**：推送到 `main`（或手动触发）构建成功后，自动把全部 `.exe` 与 `.zip` 更新到 [Releases](https://github.com/smuki/zupue-ditor/releases) 的「自动构建（最新版）」（tag `auto-build`，预发布），可直接下载可执行文件。
+- **标签发布**：推送 `v*` 标签（如 `v1.0.0`）时，自动把全部 `.exe` 与 `.zip` 创建为正式版 GitHub Release 并生成更新说明。
 
 打标签发布：
 
@@ -246,7 +247,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-构建产物在 Actions 运行页的 Artifacts 中下载，保留 30 天；Release 中的包长期保留。
+Artifacts 保留 30 天；Release 中的交付物长期保留（每次推送会覆盖 `auto-build` 中的同名文件，正式版 `v*` 不会被覆盖）。
 
 ## 目录结构
 
