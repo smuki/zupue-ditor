@@ -136,8 +136,6 @@ jobs:
     permissions:
       contents: write
     runs-on: windows-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - name: 下载全部构建产物
         uses: actions/download-artifact@v4
@@ -147,27 +145,27 @@ jobs:
 
       - name: 发布正式版（v* 标签）
         if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
-        run: |
-          $files = Get-ChildItem -Path 'artifacts' -File |
-                   Where-Object { $_.Extension -in @('.exe', '.zip') } |
-                   ForEach-Object { $_.FullName }
-          gh release create '${{ github.ref_name }}' --title '${{ github.ref_name }}' --generate-notes @files
-          if ($LASTEXITCODE -ne 0) { throw '创建正式版 Release 失败' }
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            artifacts/*.exe
+            artifacts/*.zip
 
       - name: 更新「自动构建最新版」Release
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        shell: pwsh
-        run: |
-          $files = Get-ChildItem -Path 'artifacts' -File |
-                   Where-Object { $_.Extension -in @('.exe', '.zip') } |
-                   ForEach-Object { $_.FullName }
-          if ($files.Count -eq 0) { throw '未找到可发布的 .exe / .zip 文件' }
-          $notes = '每次推送自动更新。推荐下载免运行时单文件 exe：ZupuEditor-native-win-x86.exe 或 ZupuEditor-native-win-x64.exe。提交：' + $env:GITHUB_SHA + '；构建 #' + $env:GITHUB_RUN_NUMBER
-          gh release view 'auto-build' *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload 'auto-build' @files --clobber
-          } else {
-            gh release create 'auto-build' --title '自动构建（最新版）' --prerelease --notes $notes @files
-          }
-          if ($LASTEXITCODE -ne 0) { throw '更新自动构建 Release 失败' }
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: auto-build
+          name: 自动构建（最新版）
+          prerelease: true
+          make_latest: 'false'
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          body: 每次推送代码后自动更新。推荐下载免运行时单文件 exe：ZupuEditor-native-win-x86.exe 或 ZupuEditor-native-win-x64.exe。
+          files: |
+            artifacts/*.exe
+            artifacts/*.zip
