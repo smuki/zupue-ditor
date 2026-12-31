@@ -175,7 +175,7 @@ zupu-editor\build-native.cmd -Architecture x64
 
 | 方式 | 运行要求 |
 | --- | --- |
-| 托管构建（`ZupuEditor.exe` / `ZupuEditor.dll`） | Windows 10/11 + **32 位 .NET 11 桌面运行时**（`Microsoft.WindowsDesktop.App 11.0`）；也可用 64 位运行时通过 `dotnet ZupuEditor.dll` 运行 |
+| 托管构建（`ZupuEditor.exe` / `ZupuEditor.dll`） | Windows 10/11 + **32 位 .NET 11 桌面运行时**（`Microsoft.WindowsDesktop.App 11.0`）；程序集为 32 位，不能用 64 位运行时直接运行 |
 | Native AOT 单文件（`ZupuEditor.exe`） | Windows 10/11，**无需安装 .NET 运行时** |
 
 ```bat
@@ -235,7 +235,7 @@ ZupuEditor.exe --json zupu.json --out archive\zupu.pdf --style classic --snapsho
 
 `.github/workflows/build.yml` 在推送到 `main`、提交 PR 或手动触发时自动执行：
 
-- **托管构建**：`windows-latest` 上使用 .NET 11 SDK 构建托管版，并用示例族谱实际导出 PDF 做冒烟测试，产出 `ZupuEditor-win-x86.zip`。
+- **托管构建**：`windows-latest` 上使用 .NET 11 SDK 构建托管版并检查运行文件齐全，产出 `ZupuEditor-win-x86.zip`（需 32 位 .NET 11 桌面运行时）。
 - **Native AOT 构建**：矩阵构建 `win-x86` 与 `win-x64` 免运行时单文件，并验证 exe 可直接导出 PDF；同时产出**独立 `.exe`** 与 `.zip`：`ZupuEditor-native-win-x86.exe`、`ZupuEditor-native-win-x64.exe`（不需要安装 .NET 运行时）。
 - **标签发布**：推送 `v*` 标签（如 `v1.0.0`）时，自动把全部 `.exe` 与 `.zip` 创建为 GitHub Release 并生成更新说明。
 
