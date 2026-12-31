@@ -41,18 +41,27 @@ jobs:
       - name: 构建 Release (x86)
         run: dotnet build "$env:PROJECT" -c Release --no-restore
 
-      - name: 命令行冒烟测试
+      - name: 命令行冒烟测试（实际导出 PDF）
         shell: pwsh
         run: |
-          $exe = 'zupu-editor/bin/Release/net11.0-windows/ZupuEditor.exe'
-          if (-not (Test-Path $exe)) { throw "未找到 $exe" }
-          & $exe --json __smoke_test__.json --help
-          if ($LASTEXITCODE -ne 0) { throw "命令行模式自检失败，退出码 $LASTEXITCODE" }
+          $exe = Get-ChildItem -Path 'zupu-editor/bin' -Filter 'ZupuEditor.exe' -Recurse -File |
+                 Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { throw '未找到 ZupuEditor.exe 构建产物' }
+          Write-Host "使用可执行文件：$exe"
+          New-Item -ItemType Directory -Force -Path 'artifacts' | Out-Null
+          $example = Get-ChildItem -Path 'examples' -Filter '*.json' -File | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $example) { throw '未找到示例 JSON 文件' }
+          Copy-Item -LiteralPath $example -Destination 'artifacts/smoke.json' -Force
+          & $exe --json 'artifacts/smoke.json' --out 'artifacts/smoke.pdf' --validate
+          if ($LASTEXITCODE -ne 0) { throw "命令行导出自检失败，退出码 $LASTEXITCODE" }
+          if (-not (Test-Path 'artifacts/smoke.pdf')) { throw '自检未生成 PDF' }
+          Remove-Item -LiteralPath 'artifacts/smoke.json', 'artifacts/smoke.pdf' -Force
+          Add-Content -Path $env:GITHUB_ENV -Value "MANAGED_OUT=$exe"
 
       - name: 打包
         shell: pwsh
         run: |
-          $src = 'zupu-editor/bin/Release/net11.0-windows'
+          $src = Split-Path -Parent $env:MANAGED_OUT
           $pack = 'artifacts/ZupuEditor-win-x86'
           New-Item -ItemType Directory -Force -Path $pack | Out-Null
           Copy-Item -Path "$src/*" -Destination $pack -Recurse -Force
@@ -86,18 +95,35 @@ jobs:
         shell: pwsh
         run: ./zupu-editor/build-native.ps1 -Architecture ${{ matrix.arch }}
 
-      - name: 打包
+      - name: 冒烟测试（验证单文件 exe 可直接运行）
+        shell: pwsh
+        run: |
+          $exe = "zupu-editor/dist-native/win-${{ matrix.arch }}/ZupuEditor.exe"
+          if (-not (Test-Path -LiteralPath $exe)) { throw "未找到 $exe" }
+          New-Item -ItemType Directory -Force -Path 'artifacts' | Out-Null
+          $example = Get-ChildItem -Path 'examples' -Filter '*.json' -File | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $example) { throw '未找到示例 JSON 文件' }
+          Copy-Item -LiteralPath $example -Destination 'artifacts/smoke.json' -Force
+          & $exe --json 'artifacts/smoke.json' --out 'artifacts/smoke.pdf' --validate
+          if ($LASTEXITCODE -ne 0) { throw "单文件 exe 导出自检失败，退出码 $LASTEXITCODE" }
+          if (-not (Test-Path 'artifacts/smoke.pdf')) { throw '自检未生成 PDF' }
+          Remove-Item -LiteralPath 'artifacts/smoke.json', 'artifacts/smoke.pdf' -Force
+
+      - name: 打包并输出独立 exe
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path 'artifacts' | Out-Null
           $exe = "zupu-editor/dist-native/win-${{ matrix.arch }}/ZupuEditor.exe"
+          Copy-Item -LiteralPath $exe -DestinationPath "artifacts/ZupuEditor-native-win-${{ matrix.arch }}.exe" -Force
           Compress-Archive -LiteralPath $exe -DestinationPath "artifacts/ZupuEditor-native-win-${{ matrix.arch }}.zip" -CompressionLevel Optimal
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
           name: ZupuEditor-native-${{ matrix.arch }}
-          path: artifacts/ZupuEditor-native-win-${{ matrix.arch }}.zip
+          path: |
+            artifacts/ZupuEditor-native-win-${{ matrix.arch }}.exe
+            artifacts/ZupuEditor-native-win-${{ matrix.arch }}.zip
           if-no-files-found: error
 
   release:
@@ -117,5 +143,7 @@ jobs:
       - name: 发布到 GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*.zip
+          files: |
+            artifacts/*.exe
+            artifacts/*.zip
           generate_release_notes: true
